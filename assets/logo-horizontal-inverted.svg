@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 32" fill="none">
+  <title>fetchrail</title>
+  <g transform="translate(-4.875 1.4625) scale(1.25)">
+    <g stroke="#FFFFFF" stroke-linecap="butt">
+      <path d="M7 2.75L8.25 13M17 2.75L15.75 13" stroke-width="1.7"/>
+      <path d="M5.9 5H18.1M6.5 8.75H17.5M7.1 12.5H16.9" stroke-width="1.2"/>
+    </g>
+    <path d="M6.75 14.75H17.25L12 20.5Z" fill="#7CD4FD"/>
+  </g>
+  <text x="29" y="22.3" fill="#FFFFFF" font-family="InterVariable,Inter,Arial,sans-serif" font-size="20" font-weight="720" letter-spacing="-0.85">fetchrail</text>
+</svg>

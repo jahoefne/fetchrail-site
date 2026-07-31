@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>fetchrail</title>
+  <rect width="32" height="32" rx="6" fill="#155EEF"/>
+  <g stroke="#FFFFFF" stroke-linecap="butt">
+    <path d="M8.6 2.9L10.45 18M23.4 2.9L21.55 18" stroke-width="2.5"/>
+    <path d="M7 6.2H25M8.3 14.3H23.7" stroke-width="2"/>
+  </g>
+  <path d="M8.2 20.6H23.8L16 29.1Z" fill="#7CD4FD"/>
+</svg>

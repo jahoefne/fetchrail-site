@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fetchrail — From links to done.</title>
+<meta name="description" content="A self-hosted premium download manager that takes a pile of links and hands back finished, playable results. One container, one process, your files.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="assets/fonts/InterVariable-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:title" content="fetchrail — From links to done.">
+<meta property="og:description" content="A self-hosted premium download manager. Links go in, finished results come out.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/shots/queue.webp">
+<style>
+/* The page ships a Latin subset of Inter, not the full face: the full file
+   carries Greek, Cyrillic and a lot else this page will never set, and at
+   344 KB it outweighed every screenshot on the page. Both variable axes
+   survive the subset. See site/README.md for how it is regenerated. */
+@font-face {
+  font-family: "InterVariable";
+  src: url("assets/fonts/InterVariable-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --brand-600: #155eef;
+  --brand-700: #004eeb;
+  --highlight: #36bffa;
+  --ink: #0b1220;
+  --ink-muted: #526173;
+  --canvas: #f5f7fb;
+  --surface: #ffffff;
+  --surface-muted: #eef3f9;
+  --border: #d8e0ec;
+  --success: #039855;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgb(11 18 32 / 6%), 0 18px 48px rgb(11 18 32 / 10%);
+  --shadow-lift: 0 24px 70px rgb(11 18 32 / 26%);
+  --sans: InterVariable, Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  --gutter: clamp(20px, 5vw, 56px);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The intrinsic width/height attributes are there to reserve layout space
+   while the image loads; height:auto is what keeps them from also forcing
+   the native pixel height once the width is scaled down. */
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--brand-700); }
+
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+  padding-block: clamp(40px, 7vw, 76px) 0;
+}
+
+/* Two rails converging into one route — the mark's idea, drawn at page
+   scale so the hero carries the brand without repeating the logo. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 150%;
+  background:
+    radial-gradient(60% 55% at 78% 8%, rgb(54 191 250 / 22%), transparent 70%),
+    radial-gradient(50% 50% at 12% 0%, rgb(21 94 239 / 34%), transparent 72%);
+  pointer-events: none;
+}
+
+.hero > * { position: relative; }
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-block: 4px 44px;
+}
+
+.masthead img { height: 34px; }
+
+.masthead nav {
+  display: flex;
+  gap: 26px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.masthead nav a {
+  color: rgb(255 255 255 / 72%);
+  text-decoration: none;
+}
+
+.masthead nav a:hover { color: #fff; }
+
+/* On a phone the anchors wrap into a ragged block and the page is short
+   enough to scroll anyway, so the nav steps aside. */
+@media (max-width: 700px) {
+  .masthead nav { display: none; }
+  .masthead { padding-bottom: 32px; }
+}
+
+.claim {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--highlight);
+  margin-bottom: 18px;
+}
+
+.hero h1 {
+  margin: 0;
+  max-width: 15ch;
+  font-size: clamp(40px, 7.2vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.hero p.lede {
+  max-width: 54ch;
+  margin: 22px 0 0;
+  font-size: clamp(17px, 2.1vw, 21px);
+  color: rgb(255 255 255 / 76%);
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 34px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 22px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.button.primary { background: var(--brand-600); color: #fff; }
+.button.primary:hover { background: #2a6ef5; }
+
+.button.ghost {
+  background: rgb(255 255 255 / 6%);
+  border-color: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+
+.button.ghost:hover { background: rgb(255 255 255 / 12%); }
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: rgb(255 255 255 / 62%);
+}
+
+.badges li { display: flex; align-items: center; gap: 8px; }
+
+.badges li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--highlight);
+}
+
+.hero-shot {
+  margin-top: clamp(44px, 6vw, 72px);
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-lift);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-bottom: 0;
+}
+
+/* ---------- sections ---------- */
+
+section { padding-block: clamp(56px, 8vw, 104px); }
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-700);
+  margin: 0 0 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+
+p { margin: 16px 0 0; color: var(--ink-muted); }
+h2 + p, h3 + p { max-width: 62ch; }
+
+.flow {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.step b { display: block; font-size: 15px; }
+.step span { display: block; margin-top: 6px; font-size: 14px; color: var(--ink-muted); }
+.step.blocked { border-color: #f2c9c4; background: #fffaf9; }
+
+/* Alternating feature rows. The screenshot is the argument, so it gets the
+   wider column on desktop and the top slot on a phone. */
+.feature {
+  display: grid;
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.feature + .feature { margin-top: clamp(56px, 8vw, 96px); }
+
+@media (min-width: 900px) {
+  .feature { grid-template-columns: 0.85fr 1.15fr; }
+  .feature.flip .feature-text { order: 2; }
+}
+
+.shot {
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+
+.phones {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 40px;
+}
+
+.phones .shot { max-width: 260px; border-radius: 18px; }
+
+/* ---------- data table ---------- */
+
+.panel {
+  background: var(--ink);
+  color: #fff;
+}
+
+.panel h2 { color: #fff; }
+.panel p { color: rgb(255 255 255 / 72%); }
+.panel .eyebrow { color: var(--highlight); }
+
+.table-scroll {
+  overflow-x: auto;
+  margin-top: 36px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  min-width: 560px;
+}
+
+th, td {
+  text-align: left;
+  padding: 15px 20px;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  vertical-align: top;
+}
+
+th {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 58%);
+  font-weight: 600;
+}
+
+td:first-child { font-weight: 600; white-space: nowrap; }
+td:last-child { color: rgb(255 255 255 / 66%); }
+tbody tr:last-child td { border-bottom: 0; }
+
+/* ---------- run ---------- */
+
+.run-grid {
+  margin-top: 40px;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+}
+
+pre {
+  margin: 0;
+  background: var(--ink);
+  color: #e6edf7;
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+
+pre .prompt { color: var(--highlight); user-select: none; }
+pre .comment { color: rgb(230 237 247 / 48%); }
+
+.note {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brand-600);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+
+.note b { display: block; margin-bottom: 6px; }
+.note p { margin: 0; font-size: 15px; }
+
+.stack {
+  margin-top: 40px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+.stack div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.stack b { display: block; font-size: 15px; }
+.stack span { display: block; margin-top: 6px; font-size: 14px; color: var(--ink-muted); }
+
+/* ---------- footer ---------- */
+
+footer {
+  border-top: 1px solid var(--border);
+  padding-block: 40px 56px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+footer .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+footer img { height: 26px; opacity: 0.8; }
+footer p { margin: 20px 0 0; font-size: 13.5px; max-width: 70ch; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="masthead">
+      <img src="assets/logo-horizontal-inverted.svg" alt="fetchrail">
+      <nav>
+        <a href="#queue">Queue</a>
+        <a href="#discover">Discover</a>
+        <a href="#library">Library</a>
+        <a href="#privacy">Your data</a>
+        <a href="#run">Run it</a>
+      </nav>
+    </div>
+
+    <span class="claim">From links to done.</span>
+    <h1>Links go in. Results come out.</h1>
+    <p class="lede">
+      fetchrail is a self-hosted premium download manager. It takes a pile of
+      links as one job and carries it through download, verification and archive
+      extraction — to a result you can actually open.
+    </p>
+
+    <div class="cta">
+      <a class="button primary" href="#run">See how it runs</a>
+      <a class="button ghost" href="#queue">Take the tour</a>
+    </div>
+
+    <ul class="badges">
+      <li>One container, one process</li>
+      <li>SQLite, no external database</li>
+      <li>Credentials encrypted on your instance</li>
+    </ul>
+
+    <div class="hero-shot">
+      <img src="assets/shots/queue.webp" alt="The fetchrail queue with five jobs in different phases, each showing progress, speed and ETA" width="2240" height="1400">
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section id="queue">
+  <div class="wrap">
+    <p class="eyebrow">The idea</p>
+    <h2>A job, not a list of files.</h2>
+    <p>
+      Most download managers hand you files and let you sort out the rest.
+      fetchrail treats what you pasted as one thing and keeps it together the
+      whole way — so there is nothing to babysit and nothing to reassemble by
+      hand afterwards.
+    </p>
+
+    <div class="flow">
+      <div class="step"><b>1 · Paste</b><span>Links or a DLC container, named as one job.</span></div>
+      <div class="step"><b>2 · Download</b><span>Premium accounts, parallel parts, resumable.</span></div>
+      <div class="step"><b>3 · Verify</b><span>Every part checked before anything is unpacked.</span></div>
+      <div class="step"><b>4 · Extract</b><span>Archives unpacked, sources cleaned up.</span></div>
+      <div class="step blocked"><b>Anything blocked</b><span>Lands in Attention with its next action.</span></div>
+    </div>
+
+    <div class="feature" style="margin-top: clamp(48px, 7vw, 88px)">
+      <div class="feature-text">
+        <h3>A queue you can steer</h3>
+        <p>
+          Drag a job to the top and it moves — without cancelling a single
+          request already in flight. Expand a row to see every file, its hoster
+          and its retry count. Speed and ETA use tabular figures, so the numbers
+          stop dancing while you read them.
+        </p>
+      </div>
+      <div class="shot">
+        <img src="assets/shots/queue-job-detail.webp" loading="lazy" decoding="async" alt="An expanded job showing each part file, its hoster and its transfer state" width="2240" height="1400">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="discover" style="background: var(--surface-muted)">
+  <div class="wrap">
+    <p class="eyebrow">Discover</p>
+    <h2>A catalogue that comes to you.</h2>
+    <p>
+      fetchrail keeps the catalogues of the providers you enable in a local
+      database and refreshes them in the background. Search, filters and sorting
+      run against your own data — so they still answer “what’s new” when the
+      source is having a bad day.
+    </p>
+
+    <div class="shot" style="margin-top: 40px">
+      <img src="assets/shots/discover.webp" loading="lazy" decoding="async" alt="The Discover grid showing releases with covers, ratings, sizes and hosters" width="2240" height="1400">
+    </div>
+
+    <div class="feature flip" style="margin-top: clamp(48px, 7vw, 88px)">
+      <div class="feature-text">
+        <h3>Everything about a release, before you commit</h3>
+        <p>
+          Open a release and fetchrail reads its detail page for the synopsis,
+          genres, cast and — for series — the episodes it contains. It resolves
+          the IMDb id through OMDb for runtime, ratings and poster, cached per
+          title so every release of the same film costs a single lookup.
+        </p>
+        <p>
+          The container page stays yours to open. fetchrail does not automate
+          container pages and starts no browser to do it: you solve the check
+          once and bring the links back, pasted or as a DLC file.
+        </p>
+      </div>
+      <div class="shot">
+        <img src="assets/shots/discover-release.webp" loading="lazy" decoding="async" alt="A release dialog with plot, cast, ratings, episode list and the available mirrors" width="2240" height="1400">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="library">
+  <div class="wrap">
+    <p class="eyebrow">Library</p>
+    <h2>Finished work, not a download log.</h2>
+    <p>
+      The Library lists what is actually in the result folder — which is not the
+      same as what was downloaded, because an archive stops being the
+      interesting file the moment it is extracted. Videos and audio play in the
+      built-in player, subtitles included; every file can be downloaded on its
+      own.
+    </p>
+
+    <div class="feature" style="margin-top: 40px">
+      <div class="feature-text">
+        <h3>Remove the entry, keep the files</h3>
+        <p>
+          Removing a result removes the result. Your files stay on disk unless
+          you explicitly say otherwise — and a folder shared with another job is
+          never deleted.
+        </p>
+      </div>
+      <div class="shot">
+        <img src="assets/shots/library-result.webp" loading="lazy" decoding="async" alt="A library result listing the extracted video, its subtitles, extras and the source archives" width="2240" height="1400">
+      </div>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-text">
+        <h3>Blockers in one place</h3>
+        <p>
+          Failed transfers, accounts asking for verification, archives waiting
+          for a password — Attention collects them with the next useful action
+          attached, instead of scattering them across the queue.
+        </p>
+      </div>
+      <div class="shot">
+        <img src="assets/shots/attention.webp" loading="lazy" decoding="async" alt="The Attention page with an account, a download and an extraction blocker" width="2240" height="1400">
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="feature-text">
+        <h3>It tells you what it did</h3>
+        <p>
+          Background work leaves a trace. The System page carries a paginated
+          log of provider refreshes, extractions, failed downloads and engine
+          starts — each row self-contained, with its duration and error text, so
+          a job you deleted last week does not take its history with it.
+        </p>
+      </div>
+      <div class="shot">
+        <img src="assets/shots/system.webp" loading="lazy" decoding="async" alt="The System page with queue state, adapter health and a paginated event log" width="2240" height="1400">
+      </div>
+    </div>
+
+    <div style="margin-top: clamp(56px, 8vw, 88px); text-align: center">
+      <h3>And on a phone.</h3>
+      <div class="phones">
+        <div class="shot"><img src="assets/shots/queue-mobile.webp" loading="lazy" decoding="async" alt="The queue on a phone viewport" width="780" height="1688"></div>
+        <div class="shot"><img src="assets/shots/discover-mobile.webp" loading="lazy" decoding="async" alt="Discover on a phone viewport" width="780" height="1688"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="panel">
+  <div class="wrap">
+    <p class="eyebrow">Your data</p>
+    <h2>Self-hosted, and it behaves like it.</h2>
+    <p>
+      Credentials are encrypted on your instance and never leave it except as a
+      login to the hoster they belong to. Results stay in your download folder.
+      The only outbound calls are the ones the job needs — and each has a switch.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Goes out to</th><th scope="col">For</th><th scope="col">Off switch</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Hoster APIs</td><td>Logging in and downloading</td><td>None — this is the product</td></tr>
+          <tr><td>Link providers</td><td>Catalogue sync</td><td>Disable the provider</td></tr>
+          <tr><td>DLC service</td><td>A DLC container’s key is not inside the file</td><td>Paste link lists instead</td></tr>
+          <tr><td>OMDb</td><td>Runtime, cast, ratings, poster</td><td>Leave the API key unset</td></tr>
+          <tr><td>Cloudflare</td><td>Only an account verification you opened yourself</td><td>Don’t open it</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <p class="eyebrow">Run it</p>
+    <h2>One script, one container.</h2>
+    <p>
+      The script writes the environment file if it is missing, builds the image,
+      starts the container and opens the interface once the health check
+      answers. The setup token it stores lets you create the single local
+      administrator in the browser.
+    </p>
+
+    <div class="run-grid">
+      <pre><code><span class="prompt">$</span> ./run.sh
+
+<span class="comment"># or, directly:</span>
+<span class="prompt">$</span> docker compose \
+    --env-file .fetchrail.env \
+    up --build --detach</code></pre>
+
+      <div class="note">
+        <b>Back up <code>.fetchrail.env</code></b>
+        <p>
+          It holds the encryption key. Without it, the hoster credentials stored
+          in <code>/config</code> cannot be read again. Two volumes carry
+          everything else: <code>/config</code> for the database and backups,
+          <code>/downloads</code> for results.
+        </p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div><b>One binary</b><span>React 19 and the Go API ship together via go:embed.</span></div>
+      <div><b>SQLite</b><span>All state in one file, with in-app backups.</span></div>
+      <div><b>Live over SSE</b><span>Resumable event ids, no polling.</span></div>
+      <div><b>OpenAPI</b><span>The public contract; frontend types are generated from it.</span></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <img src="assets/logo-horizontal.svg" alt="fetchrail">
+      <span>From links to done.</span>
+    </div>
+    <p>
+      Every screenshot on this page is generated from fixtures, not captured
+      from a running instance — no real accounts, links or files are shown.
+      fetchrail is a tool for downloading from services you have an account
+      with; what you use it for is your responsibility.
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
